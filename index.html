@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GNSS / RTK Survey Field Pro</title>
+    <style>
+        :root {
+            --primary: #0b4f6c;
+            --primary-dark: #063144;
+            --accent: #e67e22;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; padding: 0; background-color: var(--bg); color: var(--text); }
+        header {
+            background: var(--primary); color: white; padding: 14px 16px;
+            text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        header h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.4px; }
+        header p { margin: 4px 0 0; font-size: 0.78rem; opacity: 0.9; }
+
+        .zone-bar {
+            background: #e2e8f0; padding: 8px 12px; display: flex;
+            justify-content: center; align-items: center; gap: 10px;
+            font-size: 0.82rem; font-weight: 600; border-bottom: 1px solid var(--border);
+        }
+        .zone-bar select { width: auto; padding: 4px 8px; font-size: 0.82rem; }
+
+        .tabs {
+            display: flex; background: var(--primary-dark);
+            overflow-x: auto; scrollbar-width: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            flex: 1 0 auto; padding: 12px 14px; border: none; background: transparent;
+            color: #cbd5e1; font-weight: 600; font-size: 0.84rem; cursor: pointer;
+            border-bottom: 3px solid transparent; white-space: nowrap;
+        }
+        .tab-btn.active {
+            color: #ffffff; border-bottom: 3px solid var(--accent);
+            background: rgba(255,255,255,0.08);
+        }
+
+        .container { max-width: 680px; margin: 14px auto; padding: 0 12px 28px; }
+        .card {
+            background: var(--card); border-radius: 10px; padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; display: none;
+        }
+        .card.active { display: block; }
+        h2 {
+            margin-top: 0; font-size: 1.05rem; color: var(--primary);
+            border-bottom: 1px solid var(--border); padding-bottom: 8px;
+        }
+        h3 { font-size: 0.92rem; color: var(--primary-dark); margin: 14px 0 8px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+        input, select, textarea {
+            width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+            border-radius: 6px; font-size: 0.92rem; background: #fff;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+        .btn {
+            width: 100%; padding: 11px; background: var(--primary); color: white;
+            border: none; border-radius: 6px; font-size: 0.92rem; font-weight: 600;
+            cursor: pointer; margin-top: 4px;
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn-accent { background: var(--accent); }
+        .btn-success { background: var(--success); }
+        .btn-secondary { background: #475569; }
+        .btn-danger { background: var(--danger); padding: 7px 10px; font-size: 0.8rem; width: auto; }
+
+        .result-box {
+            margin-top: 12px; padding: 12px; background: #e0f2fe;
+            border-left: 4px solid var(--primary); border-radius: 6px;
+            font-size: 0.9rem; line-height: 1.55;
+        }
+        .badge {
+            display: inline-block; padding: 2px 7px; border-radius: 4px;
+            font-size: 0.74rem; font-weight: 700; color: white;
+        }
+        .badge-fix { background: var(--success); }
+        .badge-float { background: var(--warning); }
+        .badge-single { background: var(--danger); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.78rem; }
+        th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; }
+        th { background: #f8fafc; color: var(--primary-dark); }
+        .table-wrap { overflow-x: auto; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+        hr { border: 0; border-top: 1px solid #e2e8f0; margin: 14px 0; }
+        .stake-arrow {
+            font-size: 1.05rem; font-weight: 700; color: var(--primary-dark);
+            background: #fff; padding: 8px; border-radius: 6px; margin-top: 6px;
+            border: 1px solid #bae6fd;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🛰️ GNSS / RTK Survey Field Pro</h1>
+    <p>RTK Data Log • Base Shift • Stakeout • UTM ↔ Lat/Lon • DXF/KML</p>
+</header>
+
+<div class="zone-bar">
+    <span>UTM Zone:</span>
+    <select id="global-zone">
+        <option value="40N" selected>40N (UAE / Abu Dhabi / Dubai)</option>
+        <option value="39N">39N (Saudi / Qatar / Bahrain)</option>
+        <option value="45N">45N (West Bengal / Kolkata)</option>
+        <option value="43N">43N (Mumbai / Maharashtra)</option>
+        <option value="44N">44N (Hyderabad / Chennai)</option>
+        <option value="46N">46N (Bangladesh / NE India)</option>
+    </select>
+</div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('rtklog', this)">1. RTK Survey Log</button>
+    <button class="tab-btn" onclick="switchTab('stakeout', this)">2. RTK Stakeout</button>
+    <button class="tab-btn" onclick="switchTab('baseshift', this)">3. Base Shift (ΔE/N/Z)</button>
+    <button class="tab-btn" onclick="switchTab('converter', this)">4. UTM ↔ Lat/Lon</button>
+</div>
+
+<div class="container">
+
+    <!-- TAB 1: RTK SURVEY LOG & QC -->
+    <div id="rtklog" class="card active">
+        <h2>RTK Rover Point Collector & QC</h2>
+        
+        <button class="btn btn-success" onclick="getPhoneGPS()">📍 ফোনের লাইভ GPS থেকে কো-অর্ডিনেট নিন</button>
+        <div id="live-gps-status" style="font-size:0.78rem; color:#475569; margin-top:4px; text-align:center;"></div>
+
+        <hr>
+
+        <div class="grid-3">
+            <div class="form-group">
+                <label>Point ID</label>
+                <input type="text" id="rtk-pt" placeholder="RTK-01">
+            </div>
+            <div class="form-group">
+                <label>Code / Feature</label>
+                <input type="text" id="rtk-code" placeholder="CL / EP / BM">
+            </div>
+            <div class="form-group">
+                <label>Solution Status</label>
+                <select id="rtk-status">
+                    <option value="FIX">FIXED (RTK)</option>
+                    <option value="FLOAT">FLOAT</option>
+                    <option value="SINGLE">SINGLE / DGPS</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid-3">
+            <div class="form-group">
+                <label>Easting (E) (m)</label>
+                <input type="number" step="0.001" id="rtk-e" placeholder="243510.250">
+            </div>
+            <div class="form-group">
+                <label>Northing (N) (m)</label>
+                <input type="number" step="0.001" id="rtk-n" placeholder="2694120.500">
+            </div>
+            <div class="form-group">
+                <label>Elevation (Z) (m)</label>
+                <input type="number" step="0.001" id="rtk-z" placeholder="12.450">
+            </div>
+        </div>
+
+        <div class="grid-3">
+            <div class="form-group">
+                <label>Antenna Ht (m)</label>
+                <input type="number" step="0.001" id="rtk-ant" value="2.000">
+            </div>
+            <div class="form-group">
+                <label>HRMS (m)</label>
+                <input type="number" step="0.001" id="rtk-hrms" placeholder="0.008">
+            </div>
+            <div class="form-group">
+                <label>VRMS (m)</label>
+                <input type="number" step="0.001" id="rtk-vrms" placeholder="0.015">
+            </div>
+        </div>
+
+        <button class="btn btn-accent" onclick="saveRTKPoint()">পয়েন্ট সেভ করুন (Save Point)</button>
+
+        <div class="flex-between">
+            <span style="font-weight:600; font-size:0.85rem;">সংরক্ষিত RTK ডেটা (<span id="pt-count">0</span>):</span>
+            <div style="display:flex; gap:6px;">
+                <button class="btn btn-secondary" style="width:auto; padding:7px 10px; font-size:0.78rem; margin:0;" onclick="exportRTKCSV()">CSV</button>
+                <button class="btn" style="width:auto; padding:7px 10px; font-size:0.78rem; margin:0;" onclick="exportRTKDXF()">AutoCAD DXF</button>
+                <button class="btn btn-danger" onclick="clearRTKPoints()">মুছুন</button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table id="rtk-table">
+                <thead>
+                    <tr>
+                        <th>Pt</th>
+                        <th>Easting</th>
+                        <th>Northing</th>
+                        <th>Elev (Z)</th>
+                        <th>Status</th>
+                        <th>HRMS/VRMS</th>
+                        <th>Code</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 2: RTK STAKEOUT / SETTING OUT -->
+    <div id="stakeout" class="card">
+        <h2>RTK Stakeout / Setting Out Navigation</h2>
+        <h3>১. ডিজাইন / টার্গেট পয়েন্ট (Design Target)</h3>
+        <div class="grid-3">
+            <div class="form-group"><label>Target E (m)</label><input type="number" step="0.001" id="st-te" placeholder="243550.000"></div>
+            <div class="form-group"><label>Target N (m)</label><input type="number" step="0.001" id="st-tn" placeholder="2694160.000"></div>
+            <div class="form-group"><label>Design RL (m)</label><input type="number" step="0.001" id="st-tz" placeholder="13.000"></div>
+        </div>
+
+        <h3>২. বর্তমান রভার পজিশন (Current Rover Position)</h3>
+        <div class="grid-3">
+            <div class="form-group"><label>Current E (m)</label><input type="number" step="0.001" id="st-ce" placeholder="243548.200"></div>
+            <div class="form-group"><label>Current N (m)</label><input type="number" step="0.001" id="st-cn" placeholder="2694161.500"></div>
+            <div class="form-group"><label>Current RL (m)</label><input type="number" step="0.001" id="st-cz" placeholder="12.750"></div>
+        </div>
+
+        <button class="btn" onclick="calcStakeout()">Stakeout দিকনির্দেশনা বের করুন</button>
+        <div id="stakeout-result" class="result-box" style="display:none;"></div>
+    </div>
+
+    <!-- TAB 3: BASE SHIFT & SITE CALIBRATION -->
+    <div id="baseshift" class="card">
+        <h2>RTK Base Shift / Coordinate Translation</h2>
+        <p style="font-size:0.8rem; color:#475569; margin-top:0;">
+            বেস স্টেশন অজানা পয়েন্টে (Here/Autonomous) সেট করার পর পরিচিত কন্ট্রোল পয়েন্ট (Known Control Point) চেক করে সব ডেটা শিফট করুন:
+        </p>
+        <div class="grid-2">
+            <div>
+                <h3>Known Control Point (সঠিক মান)</h3>
+                <div class="form-group"><label>Known Easting (E)</label><input type="number" step="0.001" id="bs-ke"></div>
+                <div class="form-group"><label>Known Northing (N)</label><input type="number" step="0.001" id="bs-kn"></div>
+                <div class="form-group"><label>Known Elevation (Z)</label><input type="number" step="0.001" id="bs-kz"></div>
+            </div>
+            <div>
+                <h3>Measured Rover Reading (প্রাপ্ত মান)</h3>
+                <div class="form-group"><label>Measured Easting (E)</label><input type="number" step="0.001" id="bs-me"></div>
+                <div class="form-group"><label>Measured Northing (N)</label><input type="number" step="0.001" id="bs-mn"></div>
+                <div class="form-group"><label>Measured Elevation (Z)</label><input type="number" step="0.001" id="bs-mz"></div>
+            </div>
+        </div>
+
+        <button class="btn" onclick="calcBaseShift()">Shift মান (ΔE, ΔN, ΔZ) হিসাব করুন</button>
+        <div id="shift-result" class="result-box" style="display:none;"></div>
+        <button id="apply-shift-btn" class="btn btn-accent" style="display:none; margin-top:8px;" onclick="applyShiftToLog()">
+            Tab 1-এর সব সেভ করা পয়েন্টে এই Shift প্রয়োগ করুন
+        </button>
+    </div>
+
+    <!-- TAB 4: UTM <-> LAT/LON CONVERTER -->
+    <div id="converter" class="card">
+        <h2>WGS84 (Lat/Lon) ↔ UTM Converter</h2>
+        <h3>Latitude / Longitude → UTM</h3>
+        <div class="grid-2">
+            <div class="form-group"><label>Latitude (Decimal Deg)</label><input type="number" step="0.0000001" id="conv-lat" placeholder="24.356210"></div>
+            <div class="form-group"><label>Longitude (Decimal Deg)</label><input type="number" step="0.0000001" id="conv-lon" placeholder="54.482150"></div>
+        </div>
+        <button class="btn" onclick="convertLLtoUTM()">UTM (Easting / Northing) বের করুন</button>
+        <div id="ll2utm-res" class="result-box" style="display:none;"></div>
+
+        <hr>
+
+        <h3>UTM → Latitude / Longitude (Google Maps Link)</h3>
+        <div class="grid-2">
+            <div class="form-group"><label>Easting (E)</label><input type="number" step="0.001" id="conv-e" placeholder="243510.25"></div>
+            <div class="form-group"><label>Northing (N)</label><input type="number" step="0.001" id="conv-n" placeholder="2694120.50"></div>
+        </div>
+        <button class="btn btn-secondary" onclick="convertUTMtoLL()">Lat/Lon ও Google Maps লিংক পান</button>
+        <div id="utm2ll-res" class="result-box" style="display:none;"></div>
+    </div>
+
+</div>
+
+<script>
+    // Tab Switching
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function getZoneInfo() {
+        const val = document.getElementById('global-zone').value;
+        return { zone: parseInt(val), isNorth: val.endsWith('N') };
+    }
+
+    // WGS84 Lat/Lon to UTM
+    function latLonToUTM(lat, lon, zone) {
+        const a = 6378137.0, e = 0.081819191, e1sq = 0.006739497, k0 = 0.9996;
+        const latRad = lat * Math.PI / 180;
+        const lonRad = lon * Math.PI / 180;
+        const lon0 = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180;
+
+        const N = a / Math.sqrt(1 - Math.pow(e * Math.sin(latRad), 2));
+        const T = Math.pow(Math.tan(latRad), 2);
+        const C = e1sq * Math.pow(Math.cos(latRad), 2);
+        const A = Math.cos(latRad) * (lonRad - lon0);
+
+        const M = a * ((1 - Math.pow(e, 2)/4 - 3*Math.pow(e, 4)/64 - 5*Math.pow(e, 6)/256) * latRad
+            - (3*Math.pow(e, 2)/8 + 3*Math.pow(e, 4)/32 + 45*Math.pow(e, 6)/1024) * Math.sin(2*latRad)
+            + (15*Math.pow(e, 4)/256 + 45*Math.pow(e, 6)/1024) * Math.sin(4*latRad)
+            - (35*Math.pow(e, 6)/3072) * Math.sin(6*latRad));
+
+        const easting = k0 * N * (A + (1 - T + C) * Math.pow(A, 3)/6 + (5 - 18*T + T*T + 72*C - 58*e1sq) * Math.pow(A, 5)/120) + 500000.0;
+        let northing = k0 * (M + N * Math.tan(latRad) * (Math.pow(A, 2)/2 + (5 - T + 9*C + 4*C*C) * Math.pow(A, 4)/24 + (61 - 58*T + T*T + 600*C - 330*e1sq) * Math.pow(A, 6)/720));
+        if (lat < 0) northing += 10000000.0;
+        return { easting, northing };
+    }
+
+    // UTM to WGS84 Lat/Lon
+    function utmToLatLon(easting, northing, zone, isNorth) {
+        const a = 6378137.0, e = 0.081819191, e1sq = 0.006739497, k0 = 0.9996;
+        const x = easting - 500000.0;
+        const y = isNorth ? northing : northing - 10000000.0;
+        const M = y / k0;
+        const mu = M / (a * (1 - Math.pow(e, 2)/4 - 3*Math.pow(e, 4)/64 - 5*Math.pow(e, 6)/256));
+        const e1 = (1 - Math.sqrt(1 - Math.pow(e, 2))) / (1 + Math.sqrt(1 - Math.pow(e, 2)));
+        const J1 = (3*e1/2 - 27*Math.pow(e1, 3)/32);
+        const J2 = (21*Math.pow(e1, 2)/16 - 55*Math.pow(e1, 4)/32);
+        const J3 = (151*Math.pow(e1, 3)/96);
+        const J4 = (1097*Math.pow(e1, 4)/512);
+        const fp = mu + J1*Math.sin(2*mu) + J2*Math.sin(4*mu) + J3*Math.sin(6*mu) + J4*Math.sin(8*mu);
+        const C1 = e1sq * Math.pow(Math.cos(fp), 2);
+        const T1 = Math.pow(Math.tan(fp), 2);
+        const R1 = a * (1 - Math.pow(e, 2)) / Math.pow(1 - Math.pow(e, 2)*Math.pow(Math.sin(fp), 2), 1.5);
+        const N1 = a / Math.sqrt(1 - Math.pow(e, 2)*Math.pow(Math.sin(fp), 2));
+        const D = x / (N1 * k0);
+        const Q1 = N1 * Math.tan(fp) / R1;
+        const Q2 = Math.pow(D, 2) / 2;
+        const Q3 = (5 + 3*T1 + 10*C1 - 4*Math.pow(C1, 2) - 9*e1sq) * Math.pow(D, 4) / 24;
+        const Q4 = (61 + 90*T1 + 298*C1 + 45*Math.pow(T1, 2) - 3*Math.pow(C1, 2) - 252*e1sq) * Math.pow(D, 6) / 720;
+        const lat = (fp - Q1 * (Q2 - Q3 + Q4)) * (180 / Math.PI);
+        const Q5 = D;
+        const Q6 = (1 + 2*T1 + C1) * Math.pow(D, 3) / 6;
+        const Q7 = (5 - 2*C1 + 28*T1 - 3*Math.pow(C1, 2) + 8*e1sq + 24*Math.pow(T1, 2)) * Math.pow(D, 5) / 120;
+        const lon0 = (zone - 1) * 6 - 180 + 3;
+        const lon = lon0 + ((Q5 - Q6 + Q7) / Math.cos(fp)) * (180 / Math.PI);
+        return { lat, lon };
+    }
+
+    // 1. RTK LOGGING & PHONE GPS
+    let rtkPoints = JSON.parse(localStorage.getItem('rtk_field_points') || '[]');
+    renderRTKTable();
+
+    function getPhoneGPS() {
+        const statusEl = document.getElementById('live-gps-status');
+        if (!navigator.geolocation) {
+            statusEl.innerText = "আপনার ব্রাউজারে GPS সাপোর্ট নেই।";
+            return;
+        }
+        statusEl.innerText = "স্যাটেলাইট সিগন্যাল খোঁজা হচ্ছে...";
+        navigator.geolocation.getCurrentPosition(pos => {
+            const { latitude, longitude, altitude, accuracy } = pos.coords;
+            const { zone } = getZoneInfo();
+            const utm = latLonToUTM(latitude, longitude, zone);
+            
+            document.getElementById('rtk-e').value = utm.easting.toFixed(3);
+            document.getElementById('rtk-n').value = utm.northing.toFixed(3);
+            if (altitude !== null) document.getElementById('rtk-z').value = altitude.toFixed(3);
+            document.getElementById('rtk-hrms').value = accuracy.toFixed(2);
+            document.getElementById('rtk-status').value = "SINGLE";
+
+            statusEl.innerHTML = `✅ লোকেশন পাওয়া গেছে (Accuracy: ±${accuracy.toFixed(1)}m) | Lat: ${latitude.toFixed(6)}, Lon: ${longitude.toFixed(6)}`;
+        }, err => {
+            statusEl.innerText = "❌ GPS লোকেশন পাওয়া যায়নি। ফোনের Location পারমিশন অন করুন।";
+        }, { enableHighAccuracy: true, timeout: 10000 });
+    }
+
+    function saveRTKPoint() {
+        const pt = document.getElementById('rtk-pt').value.trim() || `RTK-${rtkPoints.length + 1}`;
+        const code = document.getElementById('rtk-code').value.trim() || "-";
+        const status = document.getElementById('rtk-status').value;
+        const e = parseFloat(document.getElementById('rtk-e').value);
+        const n = parseFloat(document.getElementById('rtk-n').value);
+        const z = parseFloat(document.getElementById('rtk-z').value);
+        const ant = parseFloat(document.getElementById('rtk-ant').value) || 0;
+        const hrms = document.getElementById('rtk-hrms').value || "-";
+        const vrms = document.getElementById('rtk-vrms').value || "-";
+
+        if (isNaN(e) || isNaN(n) || isNaN(z)) {
+            return alert("সঠিক Easting, Northing এবং Elevation মান দিন।");
+        }
+
+        rtkPoints.push({ pt, e, n, z, status, hrms, vrms, ant, code });
+        localStorage.setItem('rtk_field_points', JSON.stringify(rtkPoints));
+        renderRTKTable();
+
+        // Auto increment point name
+        document.getElementById('rtk-pt').value = `RTK-${rtkPoints.length + 1}`;
+    }
+
+    function renderRTKTable() {
+        document.getElementById('pt-count').innerText = rtkPoints.length;
+        const tbody = document.querySelector('#rtk-table tbody');
+        tbody.innerHTML = rtkPoints.map(p => {
+            const badgeClass = p.status === 'FIX' ? 'badge-fix' : (p.status === 'FLOAT' ? 'badge-float' : 'badge-single');
+            return `<tr>
+                <td><strong>${p.pt}</strong></td>
+                <td>${p.e.toFixed(3)}</td>
+                <td>${p.n.toFixed(3)}</td>
+                <td><strong>${p.z.toFixed(3)}</strong></td>
+                <td><span class="badge ${badgeClass}">${p.status}</span></td>
+                <td>${p.hrms}/${p.vrms}</td>
+                <td>${p.code}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function clearRTKPoints() {
+        if (confirm("সব সংরক্ষিত RTK পয়েন্ট মুছে ফেলবেন?")) {
+            rtkPoints = [];
+            localStorage.removeItem('rtk_field_points');
+            renderRTKTable();
+        }
+    }
+
+    function exportRTKCSV() {
+        if (!rtkPoints.length) return alert("কোনো ডেটা নেই!");
+        let csv = "Point,Easting,Northing,Elevation,Code,Status,HRMS,VRMS,Antenna_Ht\n";
+        csv += rtkPoints.map(p => `${p.pt},${p.e.toFixed(3)},${p.n.toFixed(3)},${p.z.toFixed(3)},${p.code},${p.status},${p.hrms},${p.vrms},${p.ant}`).join("\n");
+        downloadFile(csv, 'rtk_survey_data.csv', 'text/csv');
+    }
+
+    function exportRTKDXF() {
+        if (!rtkPoints.length) return alert("কোনো ডেটা নেই!");
+        let dxf = "0\nSECTION\n2\nENTITIES\n";
+        rtkPoints.forEach(p => {
+            dxf += `0\nPOINT\n8\nRTK_POINTS\n10\n${p.e}\n20\n${p.n}\n30\n${p.z}\n`;
+            dxf += `0\nTEXT\n8\nRTK_LABELS\n10\n${p.e + 0.25}\n20\n${p.n + 0.25}\n30\n${p.z}\n40\n0.4\n1\n${p.pt} (${p.z.toFixed(3)}) ${p.code}\n`;
+        });
+        dxf += "0\nENDSEC\n0\nEOF\n";
+        downloadFile(dxf, 'rtk_points.dxf', 'application/dxf');
+    }
+
+    // 2. RTK STAKEOUT
+    function calcStakeout() {
+        const te = parseFloat(document.getElementById('st-te').value);
+        const tn = parseFloat(document.getElementById('st-tn').value);
+        const tz = parseFloat(document.getElementById('st-tz').value);
+        const ce = parseFloat(document.getElementById('st-ce').value);
+        const cn = parseFloat(document.getElementById('st-cn').value);
+        const cz = parseFloat(document.getElementById('st-cz').value);
+
+        if ([te, tn, ce, cn].some(isNaN)) return alert("Target এবং Current Easting/Northing দিন।");
+
+        const dE = te - ce; // + means Go East, - means Go West
+        const dN = tn - cn; // + means Go North, - means Go South
+        const dist = Math.hypot(dE, dN);
+
+        let bearing = Math.atan2(dE, dN) * (180 / Math.PI);
+        if (bearing < 0) bearing += 360;
+
+        const dirNS = dN >= 0 ? `⬆️ North (উত্তরে): ${Math.abs(dN).toFixed(3)} m` : `⬇️ South (দক্ষিণে): ${Math.abs(dN).toFixed(3)} m`;
+        const dirEW = dE >= 0 ? `➡️ East (পূর্বে): ${Math.abs(dE).toFixed(3)} m` : `⬅️ West (পশ্চিমে): ${Math.abs(dE).toFixed(3)} m`;
+
+        let cutFillHTML = "";
+        if (!isNaN(tz) && !isNaN(cz)) {
+            const dZ = tz - cz; // + means Fill, - means Cut
+            cutFillHTML = dZ >= 0
+                ? `<div class="stake-arrow" style="color:#16a34a;">🔼 FILL (মাটি ভরাট): +${dZ.toFixed(3)} m</div>`
+                : `<div class="stake-arrow" style="color:#dc2626;">🔽 CUT (মাটি কাটা): ${dZ.toFixed(3)} m</div>`;
+        }
+
+        const box = document.getElementById('stakeout-result');
+        box.style.display = 'block';
+        box.innerHTML = `
+            <div>সরাসরি দূরত্ব (Horizontal Dist): <strong>${dist.toFixed(3)} m</strong> | Bearing: <strong>${bearing.toFixed(2)}°</strong></div>
+            <div class="stake-arrow">${dirNS} &nbsp;|&nbsp; ${dirEW}</div>
+            ${cutFillHTML}
+        `;
+    }
+
+    // 3. BASE SHIFT
+    let lastShift = null;
+    function calcBaseShift() {
+        const ke = parseFloat(document.getElementById('bs-ke').value), kn = parseFloat(document.getElementById('bs-kn').value), kz = parseFloat(document.getElementById('bs-kz').value);
+        const me = parseFloat(document.getElementById('bs-me').value), mn = parseFloat(document.getElementById('bs-mn').value), mz = parseFloat(document.getElementById('bs-mz').value);
+
+        if ([ke, kn, kz, me, mn, mz].some(isNaN)) return alert("Known এবং Measured সবগুলো মান দিন।");
+
+        const dE = ke - me;
+        const dN = kn - mn;
+        const dZ = kz - mz;
+        lastShift = { dE, dN, dZ };
+
+        const box = document.getElementById('shift-result');
+        box.style.display = 'block';
+        box.innerHTML = `
+            <div><strong>Calculated Base Shift (Known - Measured):</strong></div>
+            <div>ΔE (Easting Shift): <strong>${dE >= 0 ? '+' : ''}${dE.toFixed(4)} m</strong></div>
+            <div>ΔN (Northing Shift): <strong>${dN >= 0 ? '+' : ''}${dN.toFixed(4)} m</strong></div>
+            <div>ΔZ (Elevation Shift): <strong>${dZ >= 0 ? '+' : ''}${dZ.toFixed(4)} m</strong></div>
+        `;
+        document.getElementById('apply-shift-btn').style.display = 'block';
+    }
+
+    function applyShiftToLog() {
+        if (!lastShift || !rtkPoints.length) return alert("Tab 1-এ কোনো সেভ করা পয়েন্ট নেই!");
+        rtkPoints = rtkPoints.map(p => ({
+            ...p,
+            e: p.e + lastShift.dE,
+            n: p.n + lastShift.dN,
+            z: p.z + lastShift.dZ
+        }));
+        localStorage.setItem('rtk_field_points', JSON.stringify(rtkPoints));
+        renderRTKTable();
+        alert(`✅ সবগুলো (${rtkPoints.length}টি) পয়েন্টে সফলভাবে Base Shift প্রয়োগ করা হয়েছে!`);
+    }
+
+    // 4. CONVERTER
+    function convertLLtoUTM() {
+        const lat = parseFloat(document.getElementById('conv-lat').value);
+        const lon = parseFloat(document.getElementById('conv-lon').value);
+        if (isNaN(lat) || isNaN(lon)) return alert("সঠিক Latitude ও Longitude দিন।");
+        const { zone } = getZoneInfo();
+        const utm = latLonToUTM(lat, lon, zone);
+        const box = document.getElementById('ll2utm-res');
+        box.style.display = 'block';
+        box.innerHTML = `<div>Easting (E): <strong>${utm.easting.toFixed(3)} m</strong></div><div>Northing (N): <strong>${utm.northing.toFixed(3)} m</strong></div>`;
+    }
+
+    function convertUTMtoLL() {
+        const e = parseFloat(document.getElementById('conv-e').value);
+        const n = parseFloat(document.getElementById('conv-n').value);
+        if (isNaN(e) || isNaN(n)) return alert("সঠিক Easting ও Northing দিন।");
+        const { zone, isNorth } = getZoneInfo();
+        const ll = utmToLatLon(e, n, zone, isNorth);
+        const gmapsUrl = `https://www.google.com/maps?q=${ll.lat.toFixed(7)},${ll.lon.toFixed(7)}`;
+        const box = document.getElementById('utm2ll-res');
+        box.style.display = 'block';
+        box.innerHTML = `
+            <div>Latitude: <strong>${ll.lat.toFixed(7)}°</strong> | Longitude: <strong>${ll.lon.toFixed(7)}°</strong></div>
+            <div style="margin-top:6px;"><a href="${gmapsUrl}" target="_blank" style="color:#0b4f6c; font-weight:700;">🗺️ Google Maps-এ লোকেশন দেখুন</a></div>
+        `;
+    }
+
+    function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.setAttribute('href', url);
+        a.setAttribute('download', filename);
+        a.click();
+    }
+</script>
+
+</body>
+</html>
